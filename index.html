@@ -234,7 +234,7 @@ html.lightlook .m-forecast .day{text-shadow:none}
 html.lightlook .m-forecast .day svg{filter:none}
 html.lightlook .mapwrap .credit{color:#3b4855; text-shadow:none}
 .nightcover{position:fixed; inset:0; z-index:5000; background:#000; display:none; align-items:center; justify-content:center; color:#9aa6b2;
-            font-family:"Barlow",Arial,sans-serif; font-weight:300; font-size:18vw; font-variant-numeric:tabular-nums}
+            font-family:"Barlow",Arial,sans-serif; font-weight:300; font-size:min(40vw, 110vh); line-height:1; letter-spacing:-.02em; font-variant-numeric:tabular-nums}   /* the night clock nearly fills the screen */
 .nightcover.on{display:flex}
 .alertbar{position:fixed; left:0; right:0; top:0; z-index:4000; display:none; align-items:center; gap:.6em; padding:.35em 1em;
           background:#b3261e; color:#fff; font-family:"Barlow",Arial,sans-serif; font-weight:600; font-size:max(14px, 1.6vw); box-shadow:0 .2em .6em rgba(0,0,0,.4)}
@@ -1458,10 +1458,17 @@ html.lightlook .mapwrap .credit{color:#3b4855; text-shadow:none}
     var st = hi - lo > 80 ? 20 : 10;
     for(var t = Math.ceil(lo / st) * st; t <= hi; t += st) b += TX(x0 - 6, Y(t) + 4, T0(t), {a:"end", s:10, c:"var(--ink-3)"});
     b += '<polyline points="' + hrs.map(function(h){ return X(h.at).toFixed(1) + "," + Y(h.temp).toFixed(1); }).join(" ") + '" style="fill:none;stroke:var(--over)" stroke-width="3"/>';
-    for(d = 0; d < 5; d++){ var day = hrs.filter(function(h){ return h.at >= start + d * 24 * HOUR && h.at < start + (d + 1) * 24 * HOUR; }); if(!day.length) continue;
-      var mx = day.reduce(function(a, h){ return h.temp > a.temp ? h : a; }), mn = day.reduce(function(a, h){ return h.temp < a.temp ? h : a; });
-      if(icons){ var noon = day.filter(function(h){ return new Date(h.at).getHours() === 13; })[0] || mx; b += sky(noon.code, X(mx.at), Y(mx.temp) - 17, 30, {pop:noon.pop}); }
-      b += BIG(X(mx.at), Y(mx.temp) - (icons ? 36 : 10), T0(mx.temp)) + BIG(X(mn.at), Y(mn.temp) + 26, T0(mn.temp)); }
+    /* One high for each daytime and one low for each night (sunrise and sunset
+       split the hours), so two lows never sit side by side at midnight. A night
+       cut off by the chart's edge is left out unless its lowest hour is inside. */
+    var isDay = function(h){ var g = new Date(h.at).getHours(); return h.day == null ? g >= 7 && g < 18 : !!h.day; }, runs = [];
+    hrs.forEach(function(h, i){ var dy = isDay(h); if(!runs.length || runs[runs.length - 1].day !== dy) runs.push({day:dy, hrs:[]}); runs[runs.length - 1].hrs.push(i); });
+    runs.forEach(function(r){
+      var pick = r.hrs.reduce(function(a, i){ return r.day ? (hrs[i].temp > hrs[a].temp ? i : a) : (hrs[i].temp < hrs[a].temp ? i : a); }), h = hrs[pick];
+      if(pick === 0 || pick === hrs.length - 1) return;
+      if(!r.day){ b += BIG(X(h.at), Y(h.temp) + 26, T0(h.temp)); return; }
+      if(icons){ var noon = r.hrs.map(function(i){ return hrs[i]; }).filter(function(x){ return new Date(x.at).getHours() === 13; })[0] || h; b += sky(noon.code, X(h.at), Y(h.temp) - 17, 30, {pop:noon.pop}); }
+      b += BIG(X(h.at), Y(h.temp) - (icons ? 36 : 10), T0(h.temp)); });
     el.innerHTML = wxsvg(W, 270, b, "Five days of hourly temperature as one line");
   }};
 
@@ -1803,12 +1810,12 @@ html.lightlook .mapwrap .credit{color:#3b4855; text-shadow:none}
     /* Inside the Manager: tell the canvas which look is showing, for its sun and moon button. */
     if(PREVIEW && window.parent !== window) try{ window.parent.postMessage({type:"glance-look", light:THEME.light}, location.origin); }catch(e){}
   }
-  var PREVIEW_LOOK = null;
+  var PREVIEW_LOOK = null, PREVIEW_NIGHT = false;   /* the Manager's Night mode Preview button */
 
   /* ===================================================== night, shift ==== */
   function nightCover(){
     var c = $("nightcover") || document.body.appendChild(Object.assign(document.createElement("div"), {id:"nightcover", className:"nightcover"}));
-    var on = !PREVIEW && setting("night", "on") && within(minuteOfDay(), hmToMin(setting("night", "from")), hmToMin(setting("night", "to")));
+    var on = PREVIEW ? PREVIEW_NIGHT : setting("night", "on") && within(minuteOfDay(), hmToMin(setting("night", "from")), hmToMin(setting("night", "to")));
     var mode = setting("night", "mode");
     stage.style.filter = on && mode === "dim" ? "brightness(.3)" : "";
     c.classList.toggle("on", on && mode !== "dim");
@@ -3454,7 +3461,7 @@ html.lightlook .mapwrap .credit{color:#3b4855; text-shadow:none}
         var d = ev.data || {};
         if(ev.origin !== location.origin || d.type !== "glance-layout") return;
         TAGS = d.tags || null;
-        PREVIEW_FAST = !!d.fast; PREVIEW_LOOK = d.look == null ? null : +d.look;
+        PREVIEW_FAST = !!d.fast; PREVIEW_LOOK = d.look == null ? null : +d.look; PREVIEW_NIGHT = !!d.night;
         if(d.fit) DATA.fit = d.fit;
         hash.device = d.device; shown = d.screen || shown;
         useConfig(d.config); loadChores();
