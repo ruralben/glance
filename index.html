@@ -265,6 +265,15 @@ html.lightlook .mapwrap .credit{color:#3b4855; text-shadow:none}
 .retro td{padding:0}
 .retro .pg{position:absolute; inset:3cqw 5cqw; display:none}
 .retro .pg.on{display:block}
+/* Retro thumbnails for the Manager's Settings: every page side by side, numbered. */
+html.retrogrid, html.retrogrid body{background:transparent !important; color-scheme:light !important; overflow:hidden}
+html.retrogrid body > *:not(.rgrid){display:none !important}
+.rgrid{display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:12px; padding:2px; font-family:"Barlow",Arial,sans-serif}
+.rgrid figure{margin:0}
+.rgrid .retro{position:relative; inset:auto; display:block; aspect-ratio:4/3; z-index:auto; border-radius:4px; text-shadow:.12cqw .12cqw 0 #000}
+.rgrid .retro .frame{height:100%}
+.rgrid .retro .crawl{animation:none; padding-left:2%}
+.rgrid figcaption{font-size:13px; color:#55606b; margin-top:4px}
 </style>
 </head>
 <body>
@@ -1871,10 +1880,14 @@ html.lightlook .mapwrap .credit{color:#3b4855; text-shadow:none}
       for(var pi = 0; pi < pages; pi++) p.push(["Latest<br>Observations", '<table><tr style="font-size:3.2cqw"><td></td><td style="text-align:right">°' + (setting("units", "temp") === "C" ? "C" : "F") + '</td><td style="padding-left:2cqw">WEATHER</td><td colspan="2" style="text-align:right">WIND</td></tr>' +
         ob.slice(pi * per, pi * per + per).map(function(o){ return '<tr><td style="white-space:nowrap">' + esc(o.name) + '</td><td style="text-align:right">' + T0(o.temp) + '</td><td style="padding-left:2cqw;white-space:nowrap">' + esc(o.sky) + '</td><td style="padding-left:2cqw">' + o.dir + '</td><td style="text-align:right">' + (o.wind == null ? "" : windU(o.wind)) + '</td></tr>'; }).join("") + '</table>']);
     }
-    if(DATA.nwsText && DATA.nwsText.length) p.push(["Local<br>Forecast", '<div style="text-transform:uppercase;line-height:1.4;font-size:3.6cqw">' + DATA.nwsText.slice(0, 2).map(function(t){ return esc(t.name) + "... " + esc(t.text); }).join("<br><br>") + '</div>']);
+    /* Each sentence is its own span so retroFit can drop the least useful ones
+       (wind first, then rain or snow amounts, then from the end) until it fits. */
+    if(DATA.nwsText && DATA.nwsText.length) p.push(["Local<br>Forecast", '<div style="text-transform:uppercase;line-height:1.4;font-size:3.6cqw">' + DATA.nwsText.slice(0, 2).map(function(t){
+      return esc(t.name) + "... " + String(t.text).split(/\.\s+/).map(function(x, k, all){ x = x.trim(); if(!x) return ""; if(k < all.length - 1) x += ".";
+        return '<span class="s" data-k="' + k + '" data-r="' + (k === 0 ? 9 : /\bwinds?\b/i.test(x) ? 1 : /amounts|accumulation/i.test(x) ? 2 : 3) + '">' + esc(x) + ' </span>'; }).join(""); }).join("<br><br>") + '</div>']);
     if(days.length > 3) p.push(["Extended<br>Forecast", '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:3cqw;text-align:center;height:100%">' + days.slice(1, 4).map(function(d){
       return '<div><div class="y">' + DAYS[parseDay(d.date).getDay()].slice(0, 3).toUpperCase() + '</div><div style="width:62%;margin:1cqw auto">' + icon(d.code) + '</div><div style="font-size:3.6cqw;line-height:1.1;min-height:8cqw">' + esc(words(d.code)) +
-        '</div><div class="row" style="justify-content:center;gap:5cqw;margin-top:2cqw"><span><span class="y" style="font-size:3.2cqw">Lo</span><br>' + T0(d.lo) + '</span><span><span class="y" style="font-size:3.2cqw">Hi</span><br>' + T0(d.hi) + '</span></div></div>'; }).join("") + '</div>']);
+        '</div><div class="row" style="justify-content:center;gap:5cqw;margin-top:2cqw"><span><span class="y" style="font-size:3.2cqw">Lo</span><br><span style="font-size:7cqw;line-height:1">' + T0(d.lo) + '</span></span><span><span class="y" style="font-size:3.2cqw">Hi</span><br><span style="font-size:7cqw;line-height:1">' + T0(d.hi) + '</span></span></div></div>'; }).join("") + '</div>']);
     if(days.length > 1 && days[0].rise){
       var t0 = new Date(days[0].rise), s0 = new Date(days[0].set), t1 = new Date(days[1].rise), s1 = new Date(days[1].set);
       p.push(["Almanac", '<div style="display:grid;grid-template-columns:34% 33% 33%;row-gap:.6cqw"><span></span><span class="y">' + DAYS[t0.getDay()] + '</span><span class="y">' + DAYS[t1.getDay()] + '</span><span>Sunrise:</span><span>' + hm(t0).toLowerCase() +
@@ -1892,19 +1905,54 @@ html.lightlook .mapwrap .credit{color:#3b4855; text-shadow:none}
     if(setting("night", "on") && within(minuteOfDay(d), hmToMin(setting("night", "from")), hmToMin(setting("night", "to")))) return;
     RETRO.shownAt = key; showRetro();
   }
+  /* Drop sentences from a shown page until it fits its panel: the lowest rank
+     first, and among equals the one nearest the end. The first sentence of each
+     forecast period always stays. */
+  function retroFit(pg){
+    if(!pg) return; var guard = 40;
+    while(pg.scrollHeight > pg.clientHeight + 1 && guard--){
+      var ss = Array.prototype.slice.call(pg.querySelectorAll(".s")).filter(function(x){ return +x.getAttribute("data-r") < 9; });
+      if(!ss.length) break;
+      var low = Math.min.apply(null, ss.map(function(x){ return +x.getAttribute("data-r"); }));
+      ss.filter(function(x){ return +x.getAttribute("data-r") === low; }).pop().remove();
+    }
+  }
+  function retroCrawl(){
+    return "CONDITIONS AT " + esc(((DATA.cal && DATA.cal.place) || "HOME").toUpperCase()) + (DATA.wxx ? "... " + esc(words(DATA.wxx.now.code).toUpperCase()) + "... TEMPERATURE " + T0(DATA.wxx.now.temp) + "°" : "") +
+      (DATA.wxx && DATA.wxx.days[0] && DATA.wxx.days[0].set ? "... SUNSET " + hm(new Date(DATA.wxx.days[0].set)) : "") + "... STAY TUNED FOR YOUR LOCAL FORECAST";
+  }
+  function retroFrame(pages, crawl){
+    return '<div class="frame"><div class="rhead"></div><div class="logo">GLANCE</div><div class="rtitle"></div><div class="rclock"><span class="t"></span><br><span class="d"></span></div>' +
+      '<div class="rpanel">' + pages.map(function(p){ return '<div class="pg">' + p[1] + '</div>'; }).join("") + '</div><div class="rfoot"><div class="crawl">' + crawl + '</div></div></div>';
+  }
+  /* The Manager's Settings asks for #preview&retrogrid: every retro page as a
+     small, numbered picture, redrawn as the weather and observations arrive. */
+  var RGRID = PREVIEW && "retrogrid" in hash, rgridSig = "";
+  function retroGrid(){
+    var pages = retroPages(), n = new Date(), sig = pages.map(function(p){ return p[1]; }).join("|");
+    if(sig === rgridSig) return; rgridSig = sig;
+    family("Barlow Condensed");
+    var g = $("rgrid") || document.body.appendChild(Object.assign(document.createElement("div"), {id:"rgrid", className:"rgrid"}));
+    var t = hm(n), d = (DAYS[n.getDay()].slice(0, 3) + " " + MON[n.getMonth()] + " " + n.getDate()).toUpperCase(), crawl = retroCrawl();
+    g.innerHTML = pages.length ? pages.map(function(p, i){
+      return '<figure><div class="retro">' + retroFrame([p], crawl).replace('<div class="rtitle"></div>', '<div class="rtitle">' + p[0] + '</div>')
+        .replace('<span class="t"></span>', '<span class="t">' + t + '</span>').replace('<span class="d"></span>', '<span class="d">' + d + '</span>').replace('<div class="pg">', '<div class="pg on">') +
+        '</div><figcaption>' + (i + 1) + '. ' + p[0].replace(/<br>/g, " ") + '</figcaption></figure>'; }).join("") : '<p style="color:#55606b;font-size:14px">Weather loading</p>';
+    Array.prototype.forEach.call(g.querySelectorAll(".pg.on"), retroFit);
+    window.parent.postMessage({type:"glance-retrogrid", h:g.scrollHeight + 6}, location.origin);
+  }
+  if(RGRID){ document.documentElement.classList.add("retrogrid"); setInterval(retroGrid, 3000); window.addEventListener("resize", function(){ rgridSig = ""; retroGrid(); }); }
   function showRetro(){
     var pages = retroPages(); if(!pages.length) return;
     family("Barlow Condensed");
     var box = $("retro") || document.body.appendChild(Object.assign(document.createElement("div"), {id:"retro", className:"retro"}));
-    var crawl = "CONDITIONS AT " + esc(((DATA.cal && DATA.cal.place) || "HOME").toUpperCase()) + (DATA.wxx ? "... " + esc(words(DATA.wxx.now.code).toUpperCase()) + "... TEMPERATURE " + T0(DATA.wxx.now.temp) + "°" : "") +
-      (DATA.wxx && DATA.wxx.days[0] && DATA.wxx.days[0].set ? "... SUNSET " + hm(new Date(DATA.wxx.days[0].set)) : "") + "... STAY TUNED FOR YOUR LOCAL FORECAST";
-    box.innerHTML = '<div class="frame"><div class="rhead"></div><div class="logo">GLANCE</div><div class="rtitle"></div><div class="rclock"><span class="t"></span><br><span class="d"></span></div>' +
-      '<div class="rpanel">' + pages.map(function(p){ return '<div class="pg">' + p[1] + '</div>'; }).join("") + '</div><div class="rfoot"><div class="crawl">' + crawl + '</div></div></div>';
+    var crawl = retroCrawl();
+    box.innerHTML = retroFrame(pages, crawl);
     box.classList.add("on");
     var pg = box.querySelectorAll(".pg"), title = box.querySelector(".rtitle"), i = 0, secs = Math.max(20, +setting("retro", "secs") || 60), each = secs * 1000 / pages.length;
     function clock(){ var n = new Date(); box.querySelector(".t").textContent = hm(n).replace(/(\d+:\d+)/, function(s){ return s + ":" + ("0" + n.getSeconds()).slice(-2); });
       box.querySelector(".d").textContent = (DAYS[n.getDay()].slice(0, 3) + " " + MON[n.getMonth()] + " " + n.getDate()).toUpperCase(); }
-    function show(){ Array.prototype.forEach.call(pg, function(p, k){ p.classList.toggle("on", k === i); }); title.innerHTML = pages[i][0]; }
+    function show(){ Array.prototype.forEach.call(pg, function(p, k){ p.classList.toggle("on", k === i); }); title.innerHTML = pages[i][0]; retroFit(pg[i]); }
     clock(); show();
     var ck = setInterval(clock, 1000), turn = setInterval(function(){ i++; if(i >= pages.length){ clearInterval(turn); clearInterval(ck); box.classList.remove("on"); return; } show(); }, each);
   }
@@ -3465,6 +3513,7 @@ html.lightlook .mapwrap .credit{color:#3b4855; text-shadow:none}
         if(d.fit) DATA.fit = d.fit;
         hash.device = d.device; shown = d.screen || shown;
         useConfig(d.config); loadChores();
+        if(RGRID){ loadRetroData(); rgridSig = ""; retroGrid(); }
       });
       window.parent.postMessage({type:"glance-ready"}, location.origin);
     }
