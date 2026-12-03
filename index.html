@@ -1438,10 +1438,16 @@ html.lightlook .mapwrap .credit{color:#3b4855; text-shadow:none}
     var x = wxNeed(el); if(!x) return;
     var start = midnight().getTime(), hrs = x.hours.filter(function(h){ return h.at >= start && h.at < start + 5 * 24 * HOUR; });
     if(hrs.length < 24){ quietBox(el, "Weather loading"); return; }
-    var W = 720, x0 = 40, x1 = W - 10, y0 = 40, y1 = 250, temps = hrs.map(function(h){ return h.temp; });
-    var lo = Math.floor((Math.min.apply(null, temps) - 3) / 5) * 5, hi = Math.ceil((Math.max.apply(null, temps) + 3) / 5) * 5, b = "";
+    var W = 720, x0 = 40, x1 = W - 10, y0 = 40, y1 = 250, temps = hrs.map(function(h){ return h.temp; }), icons = opt(m, "icons", true);
+    /* Leave room above the warmest hour for its icon and big number, and below
+       the coldest for its number, so neither runs into the day names or the times. */
+    var tMin = Math.min.apply(null, temps), tMax = Math.max.apply(null, temps), top = y0 + (icons ? 54 : 26), bot = y1 - 30;
+    if(tMax - tMin < 4){ tMax += 2; tMin -= 2; }
+    var k = (bot - top) / (tMax - tMin), lo = tMin - (y1 - bot) / k, hi = tMax + (top - y0) / k, b = "";
     function X(t){ return x0 + (x1 - x0) * (t - start) / (5 * 24 * HOUR); }
-    function Y(t){ return y1 - (t - lo) / ((hi - lo) || 1) * (y1 - y0); }
+    function Y(t){ return y1 - (t - lo) * k; }
+    function BIG(x, y, t){ x = Math.max(x0 + 16, Math.min(x1 - 16, x));
+      return '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" style="fill:var(--ink);stroke:var(--bg)" stroke-width="4" paint-order="stroke" stroke-linejoin="round" font-size="22" font-weight="700" text-anchor="middle">' + t + '</text>'; }
     if(opt(m, "scale", true)){ var steps = 8;
       for(var i = 0; i < steps; i++){ var ta = lo + i * (hi - lo) / steps, tb = ta + (hi - lo) / steps;
         b += RECT(x0, Y(tb), x1 - x0, Y(ta) - Y(tb), 0, tcol((ta + tb) / 2), ' opacity=".5"'); } }
@@ -1449,12 +1455,13 @@ html.lightlook .mapwrap .credit{color:#3b4855; text-shadow:none}
     for(var d = 0; d < 5; d++){ var ds = start + d * 24 * HOUR, dd = new Date(ds);
       b += TX(X(ds + 12 * HOUR), 18, d === 0 ? "Today" : DAYS[dd.getDay()], {s:13, w:600, c:dd.getDay() % 6 === 0 ? "var(--over)" : "var(--ink)"}) + TX(X(ds + 12 * HOUR), 32, shortDate(dd), {s:10, c:"var(--ink-3)"});
       [6, 12, 18].forEach(function(h){ b += TX(X(ds + h * HOUR), y1 + 16, clock24() ? h : (h === 12 ? "noon" : (h % 12) + (h < 12 ? "a" : "p")), {s:10, c:"var(--ink-3)"}); }); }
-    for(var t = lo; t <= hi; t += 10) b += TX(x0 - 6, Y(t) + 4, T0(t), {a:"end", s:10, c:"var(--ink-3)"});
+    var st = hi - lo > 80 ? 20 : 10;
+    for(var t = Math.ceil(lo / st) * st; t <= hi; t += st) b += TX(x0 - 6, Y(t) + 4, T0(t), {a:"end", s:10, c:"var(--ink-3)"});
     b += '<polyline points="' + hrs.map(function(h){ return X(h.at).toFixed(1) + "," + Y(h.temp).toFixed(1); }).join(" ") + '" style="fill:none;stroke:var(--over)" stroke-width="3"/>';
     for(d = 0; d < 5; d++){ var day = hrs.filter(function(h){ return h.at >= start + d * 24 * HOUR && h.at < start + (d + 1) * 24 * HOUR; }); if(!day.length) continue;
       var mx = day.reduce(function(a, h){ return h.temp > a.temp ? h : a; }), mn = day.reduce(function(a, h){ return h.temp < a.temp ? h : a; });
-      b += TX(X(mx.at), Y(mx.temp) - (opt(m, "icons", true) ? 34 : 10), T0(mx.temp), {s:13, w:600}) + TX(X(mn.at), Y(mn.temp) + 20, T0(mn.temp), {s:13, w:600});
-      if(opt(m, "icons", true)){ var noon = day.filter(function(h){ return new Date(h.at).getHours() === 13; })[0] || mx; b += sky(noon.code, X(mx.at), Y(mx.temp) - 16, 30, {pop:noon.pop}); } }
+      if(icons){ var noon = day.filter(function(h){ return new Date(h.at).getHours() === 13; })[0] || mx; b += sky(noon.code, X(mx.at), Y(mx.temp) - 17, 30, {pop:noon.pop}); }
+      b += BIG(X(mx.at), Y(mx.temp) - (icons ? 36 : 10), T0(mx.temp)) + BIG(X(mn.at), Y(mn.temp) + 26, T0(mn.temp)); }
     el.innerHTML = wxsvg(W, 270, b, "Five days of hourly temperature as one line");
   }};
 
@@ -1659,6 +1666,8 @@ html.lightlook .mapwrap .credit{color:#3b4855; text-shadow:none}
         b += TX(left, y, rw[0], {a:"start", s:16, c:"var(--ink-3)"}) + TX(690, y, rw[1], {a:"end", s:18, w:600}) + '<line x1="' + left + '" x2="690" y1="' + (y + 14) + '" y2="' + (y + 14) + '" style="stroke:var(--line)"/>'; }); }
     if(opt(m, "outlook", true)) a.days.forEach(function(d, i){ var x = left + 22 + i * ((690 - left - 44) / 4), bd = aqiBand(d.aqi);
       b += TX(x, 236, i === 0 ? "Today" : DAYS[parseDay(d.date).getDay()].slice(0, 3), {s:13, c:"var(--ink-3)"}) + '<circle cx="' + x.toFixed(1) + '" cy="262" r="17" style="fill:' + bd[1] + '"/>' + TX(x, 267, Math.round(d.aqi), {s:13, w:600, c:"#10202a"}); });
+    /* Gauge alone: crop to the gauge so it fills the box and grows with it. */
+    if(gauge && !opt(m, "pollutants", true) && !opt(m, "outlook", true)){ el.innerHTML = wxsvg(280, 270, '<g transform="translate(-40,-34)">' + b + '</g>', "Air quality " + Math.round(a.aqi) + ", " + band[2]); return; }
     el.innerHTML = wxsvg(720, 320, b, "Air quality " + Math.round(a.aqi) + ", " + band[2]);
   }};
   var POLLEN_COL = ["var(--line-2)", "#3fbf5f", "#a7d43a", "#e6cf3a", "#f08a2a", "#e04848"];
