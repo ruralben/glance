@@ -675,6 +675,7 @@ html.retrogrid body > *:not(.rgrid){display:none !important}
 
   /* Photos: an album fetched by the calendar job (the list arrives locked,
      with the calendar) or picture files kept beside this page. */
+  var SAMPLE_PHOTOS = ["lake-sunset", "prairie-farm", "mountains", "autumn-woods", "winter-field", "northern-lights"];
   KINDS.photos = {
     mount:function(el, m, rec){
       el.innerHTML = '<div class="pic"></div><div class="pic"></div><div class="veil"></div>';
@@ -694,6 +695,10 @@ html.retrogrid body > *:not(.rgrid){display:none !important}
         var ok = c.albums.map(function(a){ return pick.indexOf(a.id) >= 0; });
         list = list.filter(function(u, i){ return ok[c.photoOf[i]]; });
       }
+      /* A board with no album yet (a new one) shows the drawn sample pictures,
+         so it has something there from the first day. Any album turns them off. */
+      if(opt(m, "source", "album") !== "folder" && !list.length && (c ? !(c.albums && c.albums.length) && !((c.photos || []).length) : !!DATA.calWhy))
+        list = SAMPLE_PHOTOS.map(function(n){ return "photos/samples/" + n + ".jpg"; });
       var sig = opt(m, "source", "album") + JSON.stringify(pick) + list.length + (list[0] || "") + (list[list.length - 1] || "");
       if(sig !== rec.sig){
         /* Shuffle, so several albums mix and a restart does not replay the same run. */

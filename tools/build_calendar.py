@@ -7,7 +7,11 @@ secrets from the environment:
                   calendar (name | color | private iCal address)
   BOARD_KEY       the key the data file is locked with
 
-and writes calendar.enc: about six weeks back and three months ahead of events, trimmed to day, time,
+A board edited from the web Manager keeps its settings in settings.enc instead,
+in the repository itself, locked with BOARD_KEY (the web Manager can write a file
+but not a secret). When that file is there and opens, it wins over BOARD_SETTINGS.
+
+It writes calendar.enc: about six weeks back and three months ahead of events, trimmed to day, time,
 title and which calendar, then encrypted. The repository is public, so what
 lands in it must be unreadable without the key. The key lives only in the
 address the TV opens and in the repository's secrets.
@@ -181,10 +185,23 @@ def main():
     ap.add_argument("--old", default="")
     a = ap.parse_args()
 
-    settings = parse_settings(os.environ.get("BOARD_SETTINGS", ""))
     key = key_bytes(os.environ.get("BOARD_KEY", ""))
+    text, source = os.environ.get("BOARD_SETTINGS", ""), "secret"
+    if os.path.exists("settings.enc"):
+        try:
+            got = unlock(open("settings.enc", encoding="ascii").read(), key)
+            if isinstance(got, dict) and isinstance(got.get("settings"), str):
+                text, source = got["settings"], "settings.enc"
+        except Exception:
+            print("settings.enc did not open with the board key; using the secret.")
+    print("Settings from the %s." % source)
+    settings = parse_settings(text)
+    # A new board may have only its home so far: the file still goes out, since
+    # the location travels in it and the weather needs it.
+    if not settings["calendars"] and not settings["albums"] and settings["lat"] is None:
+        raise SystemExit("Nothing in the board's settings yet (no location, calendars or albums).")
     if not settings["calendars"]:
-        raise SystemExit("No calendars in BOARD_SETTINGS.")
+        print("No calendars yet; sending the location and albums.")
     tz = ZoneInfo(settings["tz"])
     now = datetime.datetime.now(tz)
     first, last = now.date() - datetime.timedelta(days=DAYS_BACK), now.date() + datetime.timedelta(days=DAYS_AHEAD)
