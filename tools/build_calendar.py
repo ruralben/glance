@@ -72,6 +72,8 @@ def fetch(addr):
     if "://" not in addr:                       # local file, for testing
         with open(addr, "rb") as f:
             return f.read()
+    if addr.lower().startswith("webcal://"):     # Apple iCloud and some others hand out webcal:// links
+        addr = "https://" + addr[9:]
     req = urllib.request.Request(addr, headers={"User-Agent": "glance"})
     with urllib.request.urlopen(req, timeout=40) as r:
         return r.read()

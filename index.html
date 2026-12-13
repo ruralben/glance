@@ -1981,7 +1981,9 @@ html.retrogrid body > *:not(.rgrid){display:none !important}
   function everyMinute(){
     var now = Date.now(), wxEvery = Math.max(5, +setting("refresh", "weather") || 15) * MIN, calEvery = Math.max(2, +setting("refresh", "calendar") || 10) * MIN;
     if(now - last.wx >= wxEvery){ last.wx = now; loadWeather(); loadWxExtra(); loadAir(); loadWindGrid(); }
-    if(now - last.cal >= calEvery){ last.cal = now; loadCalendar(); }
+    /* A brand-new board has no data file until its first job run: ask every
+       minute until one arrives, so its weather and calendar show without a reload. */
+    if(now - last.cal >= (DATA.cal ? calEvery : MIN)){ last.cal = now; loadCalendar(); }
     if(now - last.alerts >= 5 * MIN){ last.alerts = now; loadAlerts(); }
     if(now - last.retro >= 30 * MIN){ last.retro = now; loadRetroData(); }
     if(now - last.slow >= 6 * HOUR){ last.slow = now; loadNormals(); loadSpread(); loadPollen(); }
