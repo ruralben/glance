@@ -32,7 +32,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - run: pip install --quiet "garminconnect==0.3.20" cryptography
+      - run: pip install --quiet "garminconnect==0.3.22" cryptography
 
       - name: Fetch the renewed tokens from the last run, if there are any
         run: |
