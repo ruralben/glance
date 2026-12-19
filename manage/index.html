@@ -2009,7 +2009,8 @@ html.web .webhide{display:none !important}
               fitForm[a.id] = {}; FIT = r.state; toast((a.name || "They") + " signed in."); drawFitness(); }, function(err){ e.target.disabled = false; toast(err.message, true); }); }})]));
         } else {
           var emw = textbox("", function(){}, {type:"email", autocomplete:"off", placeholder:"Garmin email", "aria-label":"Garmin email"}), em = emw.input;
-          var pww = textbox("", function(){}, {type:"password", autocomplete:"off", placeholder:"Garmin password", "aria-label":"Garmin password"}), pw = pww.input;
+          var pww = textbox("", function(){}, {type:"text", autocomplete:"off", spellcheck:"false", placeholder:"Garmin password", "aria-label":"Garmin password"}), pw = pww.input;
+          pw.style.webkitTextSecurity = "disc";   /* masked, but not a password field: no "Save password?" prompt */
           box.appendChild(el("p", {class:"muted", text:(a.name || "This person") + " types their own Garmin Connect email and password. The password is sent to Garmin and not saved. An account made with Google or Apple sign-in needs a Garmin password set first."}));
           box.appendChild(el("div", {class:"fitline"}, [emw, pww, el("button", {class:"btn small primary", text:"Sign in", onclick:function(e){
             if(!em.value || !pw.value){ toast("Type the email and password first.", true); return; }
@@ -2097,7 +2098,8 @@ html.web .webhide{display:none !important}
     api("/api/strava/save", Object.assign({accounts:SV.accounts.map(function(a){ var o = {id:a.id, name:a.name, color:a.color, goal:a.goal, clientId:a.clientId || ""};
         if(a.newSecret) o.clientSecret = a.newSecret; return o; })}, extra || {}))
       .then(function(r){ SV = r; }, function(e){ toast(e.message, true); }); }, extra ? 0 : 500); }
-  window.addEventListener("focus", function(){ if(tab === "fitness" && SV) svLoad().then(drawFitness); });   /* back from strava.com */
+  window.addEventListener("focus", function(){   /* back from strava.com; never while a sign-in box is open, or the redraw wipes what was pasted */
+    if(tab === "fitness" && SV && !Object.keys(fitForm).some(function(k){ return fitForm[k] && fitForm[k].open; })) svLoad().then(drawFitness); });
   function drawStrava(w0){
     var w = el("section", {class:"area"}, [el("h3", {class:"areahead"}, [el("span", {class:"dot", style:"background:#ff7a3d"}), "Strava"]),
       el("p", {class:"lead muted", text:"Workouts from Strava's own free service: the latest activity and its route, this week, the year toward a goal, the latest few, records, and every route this year on one map. Strava has no body battery, sleep or stress."})]);
