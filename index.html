@@ -256,6 +256,7 @@ html.lightlook .mapwrap .credit{color:#3b4855; text-shadow:none}
 .retro .rtitle{position:absolute; left:21%; top:4%; color:#f4e85c; font-size:4.6cqw; line-height:1.05}
 .retro .rclock{position:absolute; right:4%; top:4.5%; text-align:right; font-size:4cqw; line-height:1.15}
 .retro .rpanel{position:absolute; left:5%; right:5%; top:17%; bottom:15%; background:#384f88; box-shadow:inset 0 0 2.4cqw 1cqw #5c73ad; box-sizing:border-box; font-size:4.4cqw; line-height:1.35}
+.retro .rfoot.alert{background:#8a1c1c; border-top-color:#e08a8a}
 .retro .rfoot{position:absolute; left:0; right:0; bottom:0; height:15%; background:#2f4a86; border-top:.3cqw solid #8fa3d6; overflow:hidden; display:flex; align-items:center}
 .retro .crawl{white-space:nowrap; font-size:4.2cqw; padding-left:100%; animation:crawl 30s linear infinite}
 @keyframes crawl{to{transform:translateX(-100%)}}
@@ -1133,10 +1134,16 @@ html.retrogrid body > *:not(.rgrid){display:none !important}
     return getJSON("https://api.weather.gov/points/" + (+h[0]).toFixed(4) + "," + (+h[1]).toFixed(4), true).then(function(p){
       NWSPOINT = {key:h.join(), props:p.properties}; return NWSPOINT; });
   }
+  /* Active NWS alerts for home. Always read, on every board: the retro loop's
+     crawl carries any warning or advisory. The banner and the break-in still
+     follow their own settings. */
+  var ALERTLIST = [];
   function loadAlerts(){
-    var h = home(); if(!h || !(setting("alerts", "banner") || setting("alerts", "breakIn"))){ showAlerts([]); return; }
+    var h = home(); if(!h){ ALERTLIST = []; showAlerts([]); return; }
     getJSON("https://api.weather.gov/alerts/active?point=" + (+h[0]).toFixed(4) + "," + (+h[1]).toFixed(4), true).then(function(j){
-      showAlerts((j.features || []).map(function(f){ var p = f.properties; return {id:p.id || f.id, event:p.event, head:p.headline || p.event, ends:p.ends || p.expires, sev:p.severity}; }));
+      ALERTLIST = (j.features || []).map(function(f){ var p = f.properties; return {id:p.id || f.id, event:p.event, head:p.headline || p.event, ends:p.ends || p.expires, sev:p.severity,
+        desc:p.description || "", sender:p.senderName || ""}; });
+      showAlerts(ALERTLIST);
     }).catch(function(){});
   }
   /* "Minneapolis, Crystal Airport" reads CRYSTAL and "St. Cloud Regional
@@ -1922,13 +1929,37 @@ html.retrogrid body > *:not(.rgrid){display:none !important}
       ss.filter(function(x){ return +x.getAttribute("data-r") === low; }).pop().remove();
     }
   }
+  /* A warning or advisory for home takes over the crawl on every retro page:
+     its name, when, what and what it means, from the NWS text (the parts
+     marked * WHEN, * WHAT and * IMPACTS), warnings first. */
+  var CRAWL = {alert:false, secs:30};
+  function alertPart(desc, key){
+    var m = String(desc).match(new RegExp("\\*\\s*" + key + "\\.\\.\\.([\\s\\S]*?)(?=\\n\\s*\\n|\\n\\s*\\*|$)"));
+    return m ? m[1].replace(/\s+/g, " ").trim().replace(/\.$/, "") : "";
+  }
+  function alertCrawl(){
+    var al = ALERTLIST.filter(function(a){ return /warning|advisory/i.test(a.event); })
+      .sort(function(a, b){ return (/warning/i.test(a.event) ? 0 : 1) - (/warning/i.test(b.event) ? 0 : 1); });
+    return al.map(function(a){
+      var bits = [a.event, alertPart(a.desc, "WHEN"), alertPart(a.desc, "WHAT"), alertPart(a.desc, "IMPACTS")].filter(Boolean);
+      if(bits.length < 2) bits.push(a.head);
+      if(a.sender) bits.push(a.sender);
+      return esc(bits.join("... ").toUpperCase());
+    }).join("... ");
+  }
   function retroCrawl(){
+    var t = alertCrawl();
+    CRAWL.alert = !!t; if(!t) t = conditionsCrawl();
+    CRAWL.secs = Math.max(30, Math.round(t.length / 4));       /* the usual speed, whatever the length */
+    return t;
+  }
+  function conditionsCrawl(){
     return "CONDITIONS AT " + esc(((DATA.cal && DATA.cal.place) || "HOME").toUpperCase()) + (DATA.wxx ? "... " + esc(words(DATA.wxx.now.code).toUpperCase()) + "... TEMPERATURE " + T0(DATA.wxx.now.temp) + "°" : "") +
       (DATA.wxx && DATA.wxx.days[0] && DATA.wxx.days[0].set ? "... SUNSET " + hm(new Date(DATA.wxx.days[0].set)) : "") + "... STAY TUNED FOR YOUR LOCAL FORECAST";
   }
   function retroFrame(pages, crawl){
     return '<div class="frame"><div class="rhead"></div><div class="logo">GLANCE</div><div class="rtitle"></div><div class="rclock"><span class="t"></span><br><span class="d"></span></div>' +
-      '<div class="rpanel">' + pages.map(function(p){ return '<div class="pg">' + p[1] + '</div>'; }).join("") + '</div><div class="rfoot"><div class="crawl">' + crawl + '</div></div></div>';
+      '<div class="rpanel">' + pages.map(function(p){ return '<div class="pg">' + p[1] + '</div>'; }).join("") + '</div><div class="rfoot' + (CRAWL.alert ? ' alert' : '') + '"><div class="crawl" style="animation-duration:' + CRAWL.secs + 's">' + crawl + '</div></div></div>';
   }
   /* The Manager's Settings asks for #preview&retrogrid: every retro page as a
      small, numbered picture, redrawn as the weather and observations arrive. */

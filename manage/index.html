@@ -2029,6 +2029,11 @@ html.web .webhide{display:none !important}
       var taken = FIT.accounts.map(function(x){ return x.id; }), id = newId("g", taken), cols = ["#f783ac","#4da3ff","#69db7c","#ffa94d","#ffd43b","#63e6be"];
       FIT.accounts.push({id:id, name:"", color:cols[FIT.accounts.length % cols.length], signed:false});
       clearTimeout(fitSaveT); api("/api/fitness/save", {accounts:FIT.accounts, auto:FIT.auto}).then(function(r){ FIT = r; drawFitness(); }); }}));
+    /* Right under the people: after signing someone in, this hands the new sign-ins to the GitHub job and starts a run. */
+    if(FIT.github) pc.appendChild(el("div", {class:"acts", style:"display:flex; gap:10px; align-items:center; margin-top:10px"}, [
+      el("button", {class:"btn small primary", text:"Send the sign-ins again", title:"Sends this PC's sign-ins to the GitHub job and starts a run", onclick:function(e){ e.target.disabled = true;
+        api("/api/fitness/github", {}).then(function(r){ e.target.disabled = false; toast(r.log.join("\n"), !r.ok); if(r.state) FIT = r.state; drawFitness(); }, function(err){ e.target.disabled = false; toast(err.message, true); }); }}),
+      el("span", {class:"muted", text:"After anyone signs in again, send the sign-ins so the GitHub job uses them right away."})]));
     w.appendChild(pc);
 
     /* Where the fetching happens: this PC, or the scheduled GitHub job. */
@@ -2044,9 +2049,7 @@ html.web .webhide{display:none !important}
             text:x.status !== "completed" ? "Running" : good ? "Worked" : "Failed"}), "  " + t.toLocaleString("en-US", {month:"short", day:"numeric", hour:"numeric", minute:"2-digit"}) +
             (x.event === "workflow_dispatch" ? " (started by hand)" : "")])); }); }, function(e){ runs.textContent = e.message; });
       gc.appendChild(el("div", {class:"acts", style:"display:flex; gap:8px; margin-top:10px"}, [
-        el("button", {class:"btn small", text:"Show the latest numbers", onclick:function(){ fitFromGitHub().then(function(){ toast(FIT.fromGitHub ? "Read the job's latest numbers." : "No numbers from the job yet."); }); }}),
-        el("button", {class:"btn small", text:"Send the sign-ins again", title:"Starts the job again with this PC's sign-ins", onclick:function(e){ e.target.disabled = true;
-          api("/api/fitness/github", {}).then(function(r){ e.target.disabled = false; toast(r.log.join("\n"), !r.ok); if(r.state) FIT = r.state; drawFitness(); }, function(err){ e.target.disabled = false; toast(err.message, true); }); }})]));
+        el("button", {class:"btn small", text:"Show the latest numbers", onclick:function(){ fitFromGitHub().then(function(){ toast(FIT.fromGitHub ? "Read the job's latest numbers." : "No numbers from the job yet."); }); }})]));
       /* The copy on this PC: every day the job has published, kept past its 90 days. */
       var ar = FIT.archive || {}, ap = (ar.people || []).filter(function(x){ return x.days; });
       gc.appendChild(el("p", {class:"hint", style:"margin:10px 0 0", text:ap.length
@@ -2355,7 +2358,8 @@ html.web .webhide{display:none !important}
         var b = e.target; b.disabled = true; b.textContent = "Working… (up to a minute)";
         api("/api/profiles/github", {id:p.id}).then(function(r){
           profLog[p.id] = r.log.join("\n");
-          if(open) api("/api/state").then(function(s2){ S.repo = s2.repo; S.address = s2.address; S.status = s2.status; showState(); });
+          if(open) api("/api/state").then(function(s2){ S.repo = s2.repo; S.address = s2.address; S.status = s2.status; showState(); if(S.repo) publishNow(); });
+          else profLog[p.id] += "\nOpen this profile and press Publish to send its layout.";
           profilesLoad();
         }, function(err){ profLog[p.id] = err.message; profilesLoad(); });
       }}));
@@ -2769,18 +2773,19 @@ html.web .webhide{display:none !important}
   function putOnGitHub(ask){
     var b = $("publish");
     if(ask && !confirm("This board is not on GitHub yet.\n\nThis makes its public repository in your GitHub account, stores its settings and key there as encrypted secrets, " +
-                       "turns on its web address and starts its first calendar run. Then press Publish to send the layout.\n\nGo ahead?")) return;
+                       "turns on its web address and starts its first calendar run, then publishes the layout.\n\nGo ahead?")) return;
     b.disabled = true; b.textContent = "Putting on GitHub… (up to a minute)";
-    if(!ask) toast("Putting this new board on GitHub (up to a minute). Publish turns on when it is done.");
+    if(!ask) toast("Putting this new board on GitHub (up to a minute), then publishing its layout.");
     api("/api/profiles/github", {id:PROFILE}).then(function(r){
       toast(r.log.join("\n"));
       return api("/api/state").then(function(s2){ S.repo = s2.repo; S.address = s2.address; S.status = s2.status; });
-    }).catch(function(e){ toast("Could not put it on GitHub: " + e.message + "\nThe button stays as Put on GitHub; press it to try again.", true); })
-      .then(function(){ b.textContent = ""; showState(); });
+    }).then(function(){ b.textContent = ""; showState(); if(S.repo) publishNow(); },
+      function(e){ toast("Could not put it on GitHub: " + e.message + "\nThe button stays as Put on GitHub; press it to try again.", true); b.textContent = ""; showState(); });
   }
-  $("publish").addEventListener("click", function(){
+  /* Sends the layout. Also runs by itself right after a new board goes on
+     GitHub, so the TV never shows a board with no layout. */
+  function publishNow(){
     var b = $("publish");
-    if(!S.repo){ putOnGitHub(true); return; }
     b.disabled = true; b.textContent = "Publishing…";
     /* The layout is locked here, in the browser, with the display key; the
        server only ever handles and publishes the locked text. */
@@ -2790,6 +2795,10 @@ html.web .webhide{display:none !important}
       toast(r.log.join("\n"), !r.ok);
     }).catch(function(e){ toast("Publish failed: " + e.message, true); })
       .then(function(){ b.textContent = ""; showState(); });
+  }
+  $("publish").addEventListener("click", function(){
+    if(!S.repo){ putOnGitHub(true); return; }
+    publishNow();
   });
 
   /* The real, published display in its own tab: the same address a TV opens.
