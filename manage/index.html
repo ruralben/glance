@@ -561,7 +561,7 @@ html.web .webhide{display:none !important}
       else body.albums.forEach(function(a){
         var was = typeof a.keep === "number" ? old.albums[a.keep] : null, link = String(a.address || "").trim() || (was ? was.link : "");
         if(!link) return;
-        if(!/^https:\/\/(photos\.app\.goo\.gl|photos\.google\.com)\/\S+$/.test(link)) bad("An album link should start with https://photos.app.goo.gl/ or https://photos.google.com/");
+        if(!/^https:\/\/(photos\.app\.goo\.gl\/|photos\.google\.com\/|goo\.gl\/photos\/)\S+$/.test(link)) bad("An album link should start with https://photos.app.goo.gl/, https://goo.gl/photos/ or https://photos.google.com/");
         if(nw.albums.some(function(x){ return x.link === link; })) return;
         nw.albums.push({link:link, name:String(a.name || "").trim() || (was && was.name) || "Album", id:(was && was.id) || newTag()});
       });
@@ -1779,8 +1779,8 @@ html.web .webhide{display:none !important}
     var box = textbox("", function(v){ fresh.value = v.trim(); }, {placeholder:"Paste an album link: https://photos.app.goo.gl/…"});
     function addTyped(){
       if(!fresh.value) return true;
-      if(!/^https:\/\/(photos\.app\.goo\.gl|photos\.google\.com)\/\S+$/.test(fresh.value)){
-        toast("An album link starts with https://photos.app.goo.gl/ or https://photos.google.com/", true); return false; }
+      if(!/^https:\/\/(photos\.app\.goo\.gl\/|photos\.google\.com\/|goo\.gl\/photos\/)\S+$/.test(fresh.value)){
+        toast("An album link starts with https://photos.app.goo.gl/, https://goo.gl/photos/ or https://photos.google.com/", true); return false; }
       if(!albums.some(function(a){ return a.address === fresh.value; })) albums.push({address:fresh.value, name:""});
       fresh.value = ""; return true;
     }
@@ -2166,7 +2166,7 @@ html.web .webhide{display:none !important}
   /* Board-wide settings, saved and published with the layout. The starting
      values are the choices from the Weather Picks review. */
   var SETTING_DEFAULTS = {
-    theme:{mode:"sun", look:"paper", fade:10, from:"07:00", to:"20:00"},
+    theme:{mode:"dark", look:"paper", fade:10, from:"07:00", to:"20:00"},
     night:{on:false, mode:"clock", from:"22:00", to:"06:00"},
     units:{temp:"F", wind:"mph", clock:"12"},
     textSize:100,
