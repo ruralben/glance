@@ -611,6 +611,8 @@ html.web .webhide{display:none !important}
       .then(function(m){ return codeUnlock(code, m).catch(function(){ throw new Error("That code does not open this board. Check the four words."); }); })
       .then(function(d){
         W = {key:d.key, token:d.token, repo:d.repo, name:d.name, features:d.features};
+        var gl = document.querySelector(".guidelink");   /* the web copy of the guide sits beside this page */
+        if(gl){ gl.classList.remove("webhide"); gl.href = "guide.html" + (d.name ? "#" + encodeURIComponent(d.name) : ""); gl.title = "How to add your calendar and photos. Opens in a new tab."; }
         S = S || {}; S.key = d.key;          /* lock() and unlock() use the board key from S */
         try{ if(keep.checked) localStorage.setItem(remember, codeWords(code)); }catch(e){}
         wrap.remove(); go();
@@ -2302,7 +2304,7 @@ html.web .webhide{display:none !important}
         go.textContent = "Locking…";
         return apiRaw("/api/state", undefined, p.id); })
       .then(function(st){
-        return codeLock(f.code, {key:st.key, token:tok, repo:p.repo, name:p.person || p.name, features:st.features}); })
+        return codeLock(f.code, {key:st.key, token:tok, repo:p.repo, name:p.person || (p.id === "kitchen" ? "" : p.name), features:st.features}); })
       .then(function(manage){ go.textContent = "Sending…"; tok = ""; input.input.value = "";
         return api("/api/profiles/web", {id:p.id, manage:manage, code:f.code, ends:ends}); })
       .then(function(r){ delete WEBFLOW[p.id]; toast(r.log.join("\n")); profilesLoad(); })
@@ -2340,10 +2342,10 @@ html.web .webhide{display:none !important}
       row("Device", p.device ? p.device + (p.screen ? ", " + p.screen : "") : "");
       row("Made", p.created);
       var wb = p.web || {};
-      if(p.id !== "kitchen" && p.onGitHub) row("Web Manager", wb.on && wb.url ? el("span", {}, [el("a", {href:wb.url, target:"_blank", rel:"noopener", text:wb.url}),
+      if(p.onGitHub) row("Web Manager", wb.on && wb.url ? el("span", {}, [el("a", {href:wb.url, target:"_blank", rel:"noopener", text:wb.url}),
         wb.ends ? el("span", {class:"muted", text:"  · token ends " + wb.ends}) : null]) : el("span", {class:"muted", text:"off"}));
       card.appendChild(meta);
-      if(p.id !== "kitchen" && p.onGitHub) card.appendChild(webPanel(p));
+      if(p.onGitHub) card.appendChild(webPanel(p));
       if(p.id !== "kitchen") card.appendChild(el("div", {class:"checks", style:"margin:0 0 10px"}, [el("span", {class:"muted", text:"Parts:"})].concat(PARTS.map(function(pt){
         return el("label", {}, [el("input", {type:"checkbox", checked:(p.features || []).indexOf(pt[0]) >= 0, onchange:function(){
           var on = Array.prototype.filter.call(this.closest(".checks").querySelectorAll("input"), function(i){ return i.checked; }).map(function(i){ return i.value; });

@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your Glance board: calendar and photos</title>
+<meta name="claude:search" content="A short how-to for a Glance TV wall calendar: how to add a Google, Apple or Outlook calendar and a shared Google Photos album through the board's Manager. Step lists sit beside simple drawings of the settings screens, with numbered pins. A section for connecting a Garmin is marked as coming later.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="../favicon-180.png">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Glance colors (the same as the Manager and the setup guide). Light is the
+   default and lives on :root; dark is reached only by the toggle. */
+:root{
+  --bg:#f1f3f0; --surface:#ffffff; --ink:#1b231f; --ink-2:#55635a; --ink-3:#88948c;
+  --line:#d8ded9; --line-2:#c2cbc5; --accent:#1d6a50; --accent-ink:#1d6a50; --accent-soft:#e1efe8;
+  --pin:#ff1f8e; --shot:#fafbfa; --shot-ink:#3c4043; --soon:#fff6dc; --soon-line:#e7c35a;
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg:#101613; --surface:#18211c; --ink:#e7eee9; --ink-2:#a7b6ac; --ink-3:#76867c;
+  --line:#2a3830; --line-2:#3a4b41; --accent:#5cc79c; --accent-ink:#8edbbb; --accent-soft:#1d3329;
+  --pin:#ff5aa9; --shot:#1e2622; --shot-ink:#d6ddd8; --soon:#3a3118; --soon-line:#8a7330;
+  color-scheme:dark;
+}
+*{box-sizing:border-box; min-width:0}
+body{background:var(--bg); color:var(--ink); margin:0; font:17px/1.55 "Barlow","Segoe UI",Arial,sans-serif; font-variant-numeric:tabular-nums; overflow-x:clip}
+.wrap{max-width:860px; margin:0 auto; padding:0 16px 60px}
+.page-head{display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:28px 0 14px; border-bottom:3px solid var(--accent)}
+.page-head h1{margin:0; font-size:32px; line-height:1.1; color:var(--accent)}
+.byline{margin:4px 0 0; color:var(--ink-2); font-size:15px}
+.theme-toggle{flex:none; display:inline-grid; place-items:center; width:44px; height:44px; border-radius:999px;
+  border:1px solid var(--line-2); background:var(--surface); color:var(--ink-2); cursor:pointer; padding:0; line-height:1;
+  transition:border-color .15s ease, color .15s ease, background .15s ease}
+.theme-toggle:hover{border-color:var(--accent); color:var(--accent)}
+.theme-toggle:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.theme-toggle .glyph{font-size:17px; line-height:1}
+
+h2{font-size:24px; margin:44px 0 6px; color:var(--accent-ink); scroll-margin-top:12px}
+h2 .n{display:inline-grid; place-items:center; width:34px; height:34px; border-radius:50%; background:var(--accent); color:#fff; font-size:18px; margin-right:10px; vertical-align:2px}
+h3{font-size:18px; margin:22px 0 4px}
+p{margin:8px 0}
+.lead{font-size:19px; color:var(--ink-2)}
+ol.steps{padding-left:24px} ol.steps li{margin:7px 0}
+.toc{display:flex; flex-wrap:wrap; gap:8px; margin:20px 0}
+.toc a{display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:6px 14px; border-radius:999px; background:var(--surface); border:1px solid var(--line); color:var(--accent-ink); text-decoration:none; font-weight:600}
+.toc a:hover{border-color:var(--accent)}
+.toc a:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.tip{background:var(--accent-soft); border-radius:10px; padding:10px 14px; margin:14px 0}
+.warn{border-left:4px solid #c0392b; background:var(--surface); padding:10px 14px; margin:14px 0; border-radius:0 10px 10px 0}
+.soon{background:var(--soon); border:1px dashed var(--soon-line); border-radius:12px; padding:14px 18px; margin:14px 0}
+b.ui{font-weight:700; background:var(--surface); border:1px solid var(--line-2); border-radius:6px; padding:0 6px; white-space:nowrap}
+
+/* The drawn "screenshots": simplified pictures of the screens, with numbered
+   pins that match the numbered steps under them. */
+figure{margin:16px 0 22px}
+figcaption{font-size:14px; color:var(--ink-3); margin-top:6px}
+.shot{position:relative; background:var(--shot); color:var(--shot-ink); border:1px solid var(--line-2); border-radius:10px; overflow:hidden; font:14px/1.4 "Segoe UI",Arial,sans-serif; box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.shot .bar{display:flex; gap:6px; align-items:center; padding:7px 10px; border-bottom:1px solid var(--line); background:var(--surface)}
+.shot .dot{width:10px; height:10px; border-radius:50%; background:var(--line-2); flex:none}
+.shot .url{flex:1; margin-left:8px; background:var(--bg); border-radius:999px; padding:3px 12px; color:var(--ink-3); font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.shot .body{padding:14px 16px}
+.shot .side{float:left; width:190px; border-right:1px solid var(--line); padding:12px 12px 40px; margin:-14px 16px -14px -16px; background:var(--surface)}
+.shot .side div{padding:4px 6px; border-radius:6px; color:var(--ink-2); font-size:13px}
+.shot .side .on{background:var(--accent-soft); color:var(--ink); font-weight:600}
+.shot .main{overflow:hidden}
+.shot .lbl{font-size:12px; color:var(--ink-3); margin-top:10px}
+.shot .field{border:1px solid var(--line-2); border-radius:6px; padding:5px 9px; background:var(--surface); margin-top:3px; display:flex; justify-content:space-between; align-items:center; gap:8px; color:var(--ink-3)}
+.shot .btn{display:inline-block; border:1px solid var(--line-2); border-radius:999px; padding:3px 12px; background:var(--surface); font-size:13px; color:var(--shot-ink)}
+.shot .btn.pri{background:var(--accent); border-color:var(--accent); color:#fff}
+.shot .hl{outline:3px solid var(--pin); outline-offset:2px; border-radius:6px}
+.shot .grid3{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin-top:8px}
+.shot .ph{aspect-ratio:1; border-radius:4px; background:linear-gradient(135deg,#9cc3d8,#e9b872)}
+.shot .ph:nth-child(2n){background:linear-gradient(135deg,#7fa86b,#d7e0b0)} .shot .ph:nth-child(3n){background:linear-gradient(135deg,#6b6f9c,#e3a6a1)}
+.shot .dlg{position:absolute; right:18px; top:96px; width:250px; background:var(--surface); border:1px solid var(--line-2); border-radius:10px; padding:12px; box-shadow:0 6px 24px rgba(0,0,0,.18)}
+.pin.in{position:relative; display:inline-block; vertical-align:middle; margin:0 6px; width:22px; height:22px; line-height:22px; font-size:12px}
+.pin{position:absolute; width:26px; height:26px; border-radius:50%; background:var(--pin); color:#fff; font:700 14px/26px "Segoe UI",Arial,sans-serif; text-align:center; box-shadow:0 1px 4px rgba(0,0,0,.3); z-index:2}
+footer{margin-top:50px; padding-top:14px; border-top:1px solid var(--line); color:var(--ink-3); font-size:14px}
+@media (max-width:640px){
+  .page-head h1{font-size:28px}
+  .shot .side{display:none}
+  .shot .dlg{position:static; width:auto; margin-top:14px}
+  .shot .grid3{width:100% !important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="page-head">
+  <div>
+    <h1>Your Glance board: calendar and photos</h1>
+    <p class="byline">by Ben Winchester. December, 2026.</p>
+  </div>
+  <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to dark mode" title="Switch color theme">
+    <span class="glyph" id="theme-glyph" aria-hidden="true">&#9790;</span>
+  </button>
+</header>
+
+<p class="lead"><span id="who"></span>This is how to put your own calendar and photos on your board. You do it once, in your Manager (the web page Ben sent you, opened with your four-word login code). After that the board keeps itself up to date.</p>
+
+<nav class="toc" aria-label="On this page">
+  <a href="#calendar">1 Add your calendar</a>
+  <a href="#photos">2 Add your photos</a>
+  <a href="#garmin">3 Connect your Garmin (coming)</a>
+  <a href="#help">If something looks wrong</a>
+</nav>
+
+<!-- ======================================================== 1 ===== -->
+<h2 id="calendar"><span class="n">1</span>Add your calendar</h2>
+<p>The board reads your Google Calendar through its <b>secret address</b>, a private link that lets the board see your events. You get it once, on a computer. The Google Calendar phone app can't show it.</p>
+<figure>
+  <div class="shot">
+    <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">calendar.google.com · Settings</span></div>
+    <div class="body">
+      <div class="side">
+        <div style="font-weight:700; color:var(--shot-ink)">Settings</div>
+        <div>General</div>
+        <div style="margin-top:8px; font-weight:600">Settings for my calendars</div>
+        <div class="on hl">Your name <span class="pin in">2</span></div>
+        <div>Family</div>
+        <div style="padding-left:14px">Access permissions</div>
+        <div style="padding-left:14px">Share with specific people</div>
+        <div style="padding-left:14px" class="on hl">Integrate calendar <span class="pin in">3</span></div>
+      </div>
+      <div class="main">
+        <b>Integrate calendar</b>
+        <div class="lbl">Calendar ID</div><div class="field">yourname@gmail.com</div>
+        <div class="lbl">Public address in iCal format</div><div class="field">(leave this one alone)</div>
+        <div class="lbl" style="color:var(--shot-ink); font-weight:600">Secret address in iCal format</div>
+        <div style="display:flex; align-items:center; gap:4px"><div class="field hl" style="flex:1"><span>•••••••••••••••••••••••••</span><span>⧉</span></div><span class="pin in">4</span></div>
+        <div class="lbl">Don't share this address with others.</div>
+      </div>
+    </div>
+  </div>
+  <figcaption>A drawing of Google Calendar's settings page, not a real screenshot. Google moves things now and then; the names stay close to these.</figcaption>
+</figure>
+<ol class="steps">
+  <li>On a computer, open <b>calendar.google.com</b>, click the gear at the top right, then <b class="ui">Settings</b>.</li>
+  <li>On the left, under <b>Settings for my calendars</b>, click the calendar you want on the board.</li>
+  <li>Click <b class="ui">Integrate calendar</b> (or scroll down to it).</li>
+  <li>Find <b>Secret address in iCal format</b>. Click the copy button beside it. If Google asks, confirm.</li>
+  <li>In your Manager, open the <b class="ui">Calendars</b> tab, paste the address, give it a name such as your name or "Family", and press <b class="ui">Save</b>.</li>
+</ol>
+<p>Your events show on the TV within about half an hour. Repeat for each calendar you want, such as a shared family calendar; each one has its own secret address.</p>
+<div class="warn">Use the <b>secret</b> address, not the public one. Anyone with the secret address can see that calendar, so paste it only into your Manager. If it ever gets out, the same settings page has <b>Reset</b>, which makes a new one; paste the new one into the Manager.</div>
+<h3>Apple or Outlook calendar instead</h3>
+<ul>
+  <li><b>Apple (iCloud):</b> on icloud.com/calendar or the Calendar app on a Mac, click the share icon beside the calendar, tick <b class="ui">Public Calendar</b>, and copy the link (it starts with webcal://). Paste it into the Calendars tab the same way.</li>
+  <li><b>Outlook.com:</b> Settings, Calendar, <b class="ui">Shared calendars</b>, then under Publish a calendar pick the calendar and <b class="ui">Can view all details</b>, press Publish, and copy the <b>ICS</b> link.</li>
+</ul>
+
+<!-- ======================================================== 2 ===== -->
+<h2 id="photos"><span class="n">2</span>Add your photos (from an album)</h2>
+<p>The board shows the photos in a <b>Google Photos album</b> that you share by link. It has to be an album: Google doesn't let a whole photo library be shared, only albums. Make one album for the board, such as "Kitchen TV", and add the pictures you like. Until you do, the board shows a few sample pictures.</p>
+<figure>
+  <div class="shot">
+    <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">photos.google.com · Albums · Kitchen TV</span></div>
+    <div class="body" style="min-height:250px">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap"><b style="font-size:17px"><span class="pin in">1</span> Kitchen TV</b><span><span class="pin in">2</span><span class="btn hl">Share</span></span></div>
+      <div class="lbl">24 items</div>
+      <div class="grid3" style="width:58%"><div class="ph"></div><div class="ph"></div><div class="ph"></div><div class="ph"></div><div class="ph"></div><div class="ph"></div><div class="ph"></div><div class="ph"></div></div>
+      <div class="dlg">
+        <b>Share album</b>
+        <div class="lbl">Send to people, or</div>
+        <div style="margin-top:8px"><span class="btn hl">Create link</span><span class="pin in">3</span></div>
+        <div class="field" style="margin-top:10px"><span>photos.app.goo.gl/…</span><span class="btn pri" style="padding:1px 10px">Copy</span></div><div style="text-align:right; margin-top:4px"><span class="pin in">4</span></div>
+      </div>
+    </div>
+  </div>
+  <figcaption>A drawing of a Google Photos album and its share window, not a real screenshot.</figcaption>
+</figure>
+<ol class="steps">
+  <li>In Google Photos (the app or photos.google.com), make a new album and add your photos. Landscape (sideways) photos fill a TV best.</li>
+  <li>Open the album and tap <b class="ui">Share</b>.</li>
+  <li>Choose <b class="ui">Create link</b>. Don't pick people; the board needs the link.</li>
+  <li>Copy the link. It starts with <b>https://photos.app.goo.gl/</b>.</li>
+  <li>In your Manager, open the <b class="ui">Photos</b> tab, paste the link, and press <b class="ui">Save</b>.</li>
+</ol>
+<div class="tip">To change the pictures later, just add to or remove from the album in Google Photos. The board checks the album about every half hour; you don't need to touch the Manager again. Several albums work too, up to 2,000 photos in all.</div>
+<div class="warn">Anyone with the album's link can see those photos. Keep the board's album to pictures you'd happily show a visitor.</div>
+
+<!-- ======================================================== 3 ===== -->
+<h2 id="garmin"><span class="n">3</span>Connect your Garmin</h2>
+<div class="soon"><b>To be announced.</b> Ben is working on the software that connects your Garmin to the board. The steps go here once it's ready.</div>
+
+<!-- ======================================================== help ===== -->
+<h2 id="help">If something looks wrong</h2>
+<ul>
+  <li><b>An event or a photo hasn't shown up yet.</b> Give it half an hour; the board gathers new events and photos about every 30 minutes.</li>
+  <li><b>The calendar says it can't be reached.</b> The secret address may have been reset. Copy the new one into the Calendars tab (step 1).</li>
+  <li><b>Anything else:</b> text Ben a photo of the TV.</li>
+</ul>
+
+<footer>Glance Digital Wall Calendar. Drawings on this page are simplified pictures of the real screens.</footer>
+</div>
+
+<script>
+/* The Manager opens this page as guide.html#Name, so it can greet the person by name. */
+(function(){
+  var n = ''; try{ n = decodeURIComponent(location.hash.slice(1)).replace(/[^\p{L}\p{N} .'-]/gu, '').trim().slice(0, 30); }catch(e){}
+  if(n){ document.getElementById('who').textContent = n + ', '; var l = document.querySelector('.lead'); l.innerHTML = l.innerHTML.replace('</span>This', '</span>this'); }
+})();
+</script>
+<script>
+/* The canonical toggle. Every load opens light; nothing reads the OS setting and nothing is saved. */
+(function(){
+  var SUN = '☀', MOON = '☾';
+  var root = document.documentElement,
+      btn = document.getElementById('theme-toggle'),
+      glyph = document.getElementById('theme-glyph');
+  function current(){ return root.getAttribute('data-theme') || 'light'; }
+  function paint(){
+    var dark = current() === 'dark';
+    glyph.textContent = dark ? SUN : MOON;
+    btn.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+  }
+  paint();
+  btn.addEventListener('click', function(){
+    var next = current() === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    paint();
+  });
+})();
+</script>
+</body>
+</html>
