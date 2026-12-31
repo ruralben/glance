@@ -3491,7 +3491,15 @@ html.retrogrid body > *:not(.rgrid){display:none !important}
 
   function loadChores(){
     if(!CONFIG.nextUpFeed) return;
-    getJSON(CONFIG.nextUpFeed).then(function(j){
+    /* Chore Factory's locked list: the address carries its own key after #k=,
+       and the file is opened here like the calendar data. A plain address is
+       the older readable nextup.json. */
+    var u = String(CONFIG.nextUpFeed), km = /#k=([A-Za-z0-9_-]+)/.exec(u);
+    var got = km ? fetch(fresh(u.split("#")[0]), {cache:"no-store"})
+        .then(function(r){ if(!r.ok) throw new Error(r.status); return r.text(); })
+        .then(function(t){ return unlock(t, b64(km[1])); })
+      : getJSON(u);
+    got.then(function(j){
       /* A live feed may truly have nothing left on it; an empty list from the
          old sync more likely means a failed one, so that keeps the last list. */
       if(j && Array.isArray(j.tasks) && (j.tasks.length || j.live)){ DATA.chores = j; drawKind("nextup"); }

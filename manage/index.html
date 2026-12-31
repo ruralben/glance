@@ -1344,8 +1344,8 @@ html.web .webhide{display:none !important}
         v = v.trim();
         if(v && !/^https:\/\/\S+$/.test(v)) return;           /* still typing, or not an address yet */
         if(v) C.nextUpFeed = v; else delete C.nextUpFeed;
-        changed(); }, {placeholder:"https://…/nextup.json", spellcheck:"false"})));
-      f.appendChild(el("p", {class:"hint", text:"The nextup.json that Chore Factory writes. Shared by every Chore Factory module; publish after changing it."}));
+        changed(); }, {placeholder:"https://…/nextup.enc#k=…", spellcheck:"false", autocomplete:"off"})));
+      f.appendChild(el("p", {class:"hint", text:"The feed address Chore Factory gives (nextup.enc#k=…; the part after #k= is its key, so keep it private). Shared by every Chore Factory module; publish after changing it."}));
     }
     if(m.type === "photos"){
       /* Which albums this module rotates through. No list saved means all of
